@@ -179,6 +179,8 @@ class Game:
         keys = pygame.key.get_pressed()
         all_tanks = self.players + self.enemies
         for p in self.players:
+            if not p.alive:
+                continue                        # 已死亡玩家不参与
             p.invuln = max(0, p.invuln - 1)
             if self.autoplay:
                 p.autoplay_update(self)          # bot 自行控制开火
@@ -198,7 +200,7 @@ class Game:
         for b in list(self.bullets):
             if not b.alive:
                 continue
-            result, tx, ty, sx, sy = b.step(self.map, all_tanks)
+            result, victim, tx, ty, sx, sy = b.step(self.map, all_tanks)
             if result == "destroy":
                 self.effects.append(Debris(tx * s.TILE + sx * s.SUB,
                                            ty * s.TILE + sy * s.SUB))
@@ -208,13 +210,8 @@ class Game:
                 self._sfx("sfx_steel_hit")
             elif result == "base":
                 self.destroy_base(b)
-            elif result == "tank":
-                cx, cy = b.x + b.w / 2, b.y + b.h / 2
-                victim = next((t for t in all_tanks if t is not b.owner
-                               and rects_overlap((cx - 1, cy - 1, 2, 2), t.rect)),
-                              None)
-                if victim is not None:
-                    self.hit_tank(victim, b)
+            elif result == "tank" and victim is not None:
+                self.hit_tank(victim, b)
         # 敌我子弹对撞(经典规则)
         for i, b1 in enumerate(self.bullets):
             if not b1.alive:
@@ -223,8 +220,8 @@ class Game:
                 if not b2.alive or self._same_side(b1, b2):
                     continue
                 if rects_overlap(b1.rect, b2.rect):
-                    b1.alive = False
-                    b2.alive = False
+                    b1.take_damage(1, source=b2)
+                    b2.take_damage(1, source=b1)
                     self.effects.append(Spark(b1.x + b1.w / 2 - 4,
                                               b1.y + b1.h / 2 - 4))
         self.bullets = [b for b in self.bullets if b.alive]
@@ -323,10 +320,11 @@ class Game:
     def hit_tank(self, victim, bullet):
         if self.god and victim in self.players:
             return                              # 走查模式玩家无敌
-        victim.hp -= 1
+        died = victim.take_damage(1, source=bullet.owner)
+        victim.hit_flash = 10                   # 受击闪烁反馈
         self.effects.append(Explosion(victim.x + s.TILE / 2, victim.y + s.TILE / 2))
         self._sfx("sfx_explosion")
-        if victim.hp <= 0:
+        if died:
             if victim in self.players:
                 self.kill_player(victim)
             else:
@@ -414,6 +412,7 @@ class Game:
                 blink = blink or (t.spawn_blink > 0 and (self.frame // 4) % 2 == 0)
                 blink = blink or (t.frozen and (self.frame // 6) % 2 == 0)
                 blink = blink or (t.flashing and (self.frame // 6) % 2 == 0)
+                blink = blink or (t.hit_flash > 0 and (self.frame // 3) % 2 == 0)
             if blink:
                 continue
             shadow = self.assets.effects.get("shadow")

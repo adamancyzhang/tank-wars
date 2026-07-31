@@ -13,6 +13,8 @@ class Assets:
         self.tanks = {}
         self.bullets = {}
         self.effects = {}
+        self.item_imgs = {}
+        self._quad_cache = {}
         self._sounds = {}
         self._load_tiles()
         self._load_tanks()
@@ -52,6 +54,21 @@ class Assets:
             return self.tiles.get("guard")
         key = {"B": "brick", "S": "steel", "G": "grass", "I": "ice"}.get(tile_char)
         return self.tiles.get(key) if key else None
+
+    def tile_quadrants(self, tile_char, frame):
+        """返回 {(sx, sy): 8x8 Surface},供半毁瓦片按存活子块绘制。"""
+        key = (tile_char, frame // 30)
+        if key in self._quad_cache:
+            return self._quad_cache[key]
+        img = self.tile_image(tile_char, frame)
+        if img is None:
+            return None
+        parts = {}
+        for sy in range(2):
+            for sx in range(2):
+                parts[(sx, sy)] = img.subsurface((sx * 8, sy * 8, 8, 8))
+        self._quad_cache[key] = parts
+        return parts
 
     def _load_tanks(self):
         d = s.ASSET_IMG_DIR

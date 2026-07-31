@@ -66,3 +66,19 @@ def test_spawn_blink_blocks_action():
     e.update(m, [], player_pos=(160, 160), base_pos=(160, 320), bullets=[])
     assert (e.x, e.y) == (x0, y0)          # 出生闪烁期不移动
     assert e.spawn_blink == s.SPAWN_BLINK - 1
+
+
+def test_hammer_p_from_settings():
+    """回归 14.3:拆墙火力必须取自 settings,不允许硬编码。"""
+    e = EnemyTank(0, 0, kind="basic")
+    assert e.hammer_p() == s.ENEMY_TYPES["basic"]["hammer_p"]
+    assert e.hammer_p() != 0.35                    # 旧硬编码值
+
+
+def test_hit_flash_counts_down():
+    m = Map(EMPTY)
+    e = EnemyTank(0, 0, kind="armor")
+    e.spawn_blink = 0
+    e.hit_flash = 10
+    e.update(m, [], player_pos=(0, 0), base_pos=(0, 0), bullets=[])
+    assert e.hit_flash == 9

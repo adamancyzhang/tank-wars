@@ -84,6 +84,7 @@ game/game_state.py   状态机 TITLE/INTRO/PLAY/STAGE_CLEAR/GAME_OVER/PAUSE
 game/map.py          瓦片网格/子块破坏/碰撞
 game/stages.py       5 关 ASCII 手绘地图 + 敌军配置
 game/sprites/        坦克/敌坦/子弹/道具/特效
+game/sprites/entity.py   Entity 基类(生命/受击/死亡统一语义) + WallCell(墙子块)
 game/ui.py           标题/开场/HUD/暂停/过关/结束界面
 tools/               资源生成器(贴图 + 芯片音乐)
 tests/               单元测试(无头驱动)

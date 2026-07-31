@@ -73,3 +73,53 @@ def test_tank_cannot_leave_map():
     assert m.is_blocked_for_tank(0, -2) is True
     assert m.is_blocked_for_tank(336, 336) is True
     assert m.is_blocked_for_tank(0, 0) is False
+
+
+def test_hit_cell_destroys_sub():
+    m = Map(["B" * 21 for _ in range(21)])
+    assert m.hit_cell(0, 0, 0, 0, powered=False) == "destroy"
+    assert m.sub_alive(0, 0, 0, 0) is False
+    assert m.sub_alive(0, 0, 1, 1) is True
+
+
+def test_hit_cell_spark_on_steel():
+    m = Map(["S" * 21 for _ in range(21)])
+    assert m.hit_cell(0, 0, 0, 0, powered=False) == "spark"
+    assert m.hit_cell(0, 0, 0, 0, powered=True) == "destroy"
+
+
+def test_hit_rect_sweeps_to_alive_sub():
+    """扫掠:子弹矩形覆盖瓦片时,命中第一个存活子块(已毁子块为空洞)。"""
+    m = Map(["B" * 21 for _ in range(21)])
+    m.destroy_sub(0, 0, 0, 0)                    # 左上子块已毁
+    rect = (1, 1, 14, 14)                        # 覆盖整个瓦片(0,0)
+    result, tx, ty, sx, sy = m.hit_rect(rect, dir=1, powered=False)
+    assert result == "destroy"
+    assert (tx, ty) == (0, 0)
+    assert sx == 1                                # 命中右半(存活),跳过已毁左半
+
+
+def test_hit_rect_passes_fully_destroyed():
+    m = Map(["B" * 21 for _ in range(21)])
+    for sy in range(2):
+        for sx in range(2):
+            m.destroy_sub(0, 0, sx, sy)
+    result, *_ = m.hit_rect((1, 1, 14, 14), dir=1, powered=False)
+    assert result == "pass"
+
+
+def test_hit_rect_clamps_out_of_bounds():
+    """边界回归:子弹矩形右缘越界(x1=21)不得崩溃。"""
+    m = Map(["." * 21 for _ in range(21)])
+    result, *_ = m.hit_rect((330, 100, 10, 6), dir=1, powered=False)
+    assert result in ("pass", "spark")     # 越界部分按钢墙处理,不崩溃
+
+
+def test_quadrant_state_query():
+    """半毁瓦片:4 个子块存活状态可查询,瓦片字符未全毁不变。"""
+    m = Map(["B" * 21 for _ in range(21)])
+    m.destroy_sub(0, 0, 1, 1)
+    assert m.tiles[0][0] == "B"                   # 未全毁
+    alive = {(sx, sy) for sy in range(2) for sx in range(2)
+             if m.sub_alive(0, 0, sx, sy)}
+    assert alive == {(0, 0), (0, 1), (1, 0)}      # 只剩 (1,1) 被毁

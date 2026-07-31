@@ -70,6 +70,10 @@ class EnemyTank(Tank):
         nx, ny = self.x + dx * 16, self.y + dy * 16
         return abs(nx - target[0]) + abs(ny - target[1])
 
+    def hammer_p(self):
+        """拆墙火力概率:一律取自 settings,防硬编码漂移。"""
+        return s.ENEMY_TYPES[self.kind]["hammer_p"]
+
     def update(self, m, tanks, player_pos, base_pos, bullets, allow_fire=True):
         cfg = s.ENEMY_TYPES[self.kind]
         if self.spawn_blink > 0:          # 出生闪烁期间无敌、不动
@@ -94,9 +98,8 @@ class EnemyTank(Tank):
             world_blocked = not self.can_move_dir(m, [], self.dir)   # 只看墙
             if world_blocked:
                 # 贴墙:持续轰墙(拆砖/拆护栏,经典行为),60 帧不破才放弃
-                hammer_p = {"basic": 0.35, "fast": 0.25, "power": 0.6, "armor": 0.7}[self.kind]
                 if allow_fire and self.fire_cd <= 0 \
-                        and self.rng.random() < hammer_p:
+                        and self.rng.random() < self.hammer_p():
                     self._fire(bullets)
                 if self._blocked_frames > 60:
                     self.decide(m, tanks, player_pos, base_pos)

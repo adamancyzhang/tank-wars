@@ -1,25 +1,20 @@
-# game/sprites/tank.py — 坦克基类(网格对齐移动 + 碰撞)
+# game/sprites/tank.py — 坦克基类(继承 Entity:网格对齐移动 + 碰撞)
 from game import settings as s
+from game.sprites.entity import Entity, rects_overlap
 
 
-def rects_overlap(a, b):
-    ax, ay, aw, ah = a
-    bx, by, bw, bh = b
-    return ax < bx + bw and ax + aw > bx and ay < by + bh and ay + ah > by
-
-
-class Tank:
+class Tank(Entity):
     def __init__(self, x, y, dir=2, speed=2.0, hp=1):
-        self.x, self.y = float(x), float(y)   # 左上角像素坐标
+        super().__init__(x, y, s.TANK_SIZE, s.TANK_SIZE, hp)   # 16x16 贴图盒
         self.dir = dir
         self.speed = speed
-        self.hp = hp
         self.want_dir = dir
         self.fire_cd = 0
         self.frozen = False
+        self.hit_flash = 0            # 受击闪烁帧数(敌人装甲用)
 
     @property
-    def rect(self):
+    def rect(self):                    # 覆写:碰撞盒内缩 1px → 14x14
         return (self.x + 1, self.y + 1, s.TANK_RECT, s.TANK_RECT)
 
     def _aligned(self, axis):
@@ -69,3 +64,6 @@ class Tank:
         # 3) 射击冷却
         if self.fire_cd > 0:
             self.fire_cd -= 1
+        # 4) 受击闪烁计时
+        if self.hit_flash > 0:
+            self.hit_flash -= 1

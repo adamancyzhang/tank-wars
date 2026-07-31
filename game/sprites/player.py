@@ -114,6 +114,7 @@ class PlayerTank(Tank):
         return True
 
     def respawn(self):
+        self.alive = True
         self.hp = 1
         self.level = 0
         self.invuln = s.RESPAWN_INVULN
