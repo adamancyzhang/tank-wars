@@ -42,6 +42,9 @@ class Assets:
                 pygame.image.load(b0).convert(),
                 pygame.image.load(b1).convert(),
             ]
+        logo_path = os.path.join(d, "logo.png")
+        if os.path.exists(logo_path):
+            self.tiles["logo"] = pygame.image.load(logo_path).convert_alpha()
 
     def tile_image(self, tile_char, frame):
         if tile_char == s.T_WATER:

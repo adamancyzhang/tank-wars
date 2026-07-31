@@ -220,8 +220,8 @@ __marimo__/
 # 运行时生成
 highscore.txt
 
-# 截图/走查产物
-screenshots/
+# 截图/走查产物(仅根目录;docs/screenshots 用于 README 展示,需提交)
+/screenshots/
 
 # 计划工作文档
 .aino/

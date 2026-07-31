@@ -1,6 +1,24 @@
+<p align="center">
+  <img src="docs/screenshots/title.png" alt="Tank Wars 标题画面" width="100%">
+</p>
+
+<p align="center">
+  <img src="assets/images/logo.png" alt="Tank Wars Logo" width="80%">
+</p>
+
 # Tank Wars 坦克大战
 
 经典 Battle City(红白机《坦克大战》)玩法的现代像素复刻版,单人/双人同屏。
+
+## 游戏画面
+
+| 战斗 | 道具 | 半毁墙体 |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/battle.png" alt="战斗画面" width="100%"> | <img src="docs/screenshots/items.png" alt="道具掉落" width="100%"> | <img src="docs/screenshots/damaged_wall.png" alt="半毁砖墙" width="100%"> |
+
+- **战斗**:第 2 关水域/钢墙地图,与 4 种敌坦对抗
+- **道具**:击毁闪烁敌坦掉落 6 种经典道具(图中为星星升级)
+- **半毁墙体**:砖墙按 8x8 子块破坏并显示缺口,子弹可穿过已毁部分
 
 ## 运行
 

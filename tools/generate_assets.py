@@ -1,7 +1,8 @@
 # tools/generate_assets.py — 程序化生成全部美术与音频资源(幂等,可重跑)
 import os
+
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMG_OUT = os.path.join(BASE, "assets", "images")
@@ -135,6 +136,8 @@ def generate_images():
     # 道具图标(6 种,RGBA)
     for kind in ("star", "helmet", "shovel", "clock", "grenade", "tank"):
         make_item(kind).save(f"{IMG_OUT}/item_{kind}.png")
+    # Logo(RGBA,标题画面与 README 共用)
+    make_logo().save(f"{IMG_OUT}/logo.png")
     print("images ->", IMG_OUT)
 
 
@@ -285,6 +288,83 @@ def make_item(kind):
             dd.rectangle([x, y, x + 2, y + 5], fill=(90, 90, 100, 255))
             dd.rectangle([x + 8, y, x + 10, y + 5], fill=(90, 90, 100, 255))
         _icon_white_outline(d, sh, (235, 190, 60, 255))
+    return img
+
+
+# ============ Logo(512x160 像素金属风,README 与标题画面共用) ============
+from PIL import ImageFont
+
+LOGO_W, LOGO_H = 512, 160
+
+
+def _pixelate(img, factor=4):
+    """最近邻降采样再放大,形成像素阶梯感。"""
+    w, h = img.size
+    small = img.resize((max(1, w // factor), max(1, h // factor)),
+                       Image.NEAREST)
+    return small.resize((w, h), Image.NEAREST)
+
+
+def _metal_text(text, size=84, factor=6):
+    """渲染像素化金属文字(金→棕渐变 + 深描边),返回 (RGBA 图, 掩码)。"""
+    font = ImageFont.load_default(size=size)
+    canvas = Image.new("RGBA", (LOGO_W, LOGO_H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(canvas)
+    # 测量并居中
+    bbox = d.textbbox((0, 0), text, font=font)
+    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    x0, y0 = (LOGO_W - tw) // 2 - bbox[0], (LOGO_H - th) // 2 - bbox[1]
+    # 描边:四个方向偏移(深棕)
+    for ox, oy in ((-3, 0), (3, 0), (0, -3), (0, 3), (-3, -3), (3, 3)):
+        d.text((x0 + ox, y0 + oy), text, font=font, fill=(70, 45, 15, 255))
+    # 主体先画白色作为掩码
+    d.text((x0, y0), text, font=font, fill=(255, 255, 255, 255))
+    mask = canvas.split()[3]
+    # 金属渐变填充(上金下棕)
+    grad = Image.new("RGBA", (LOGO_W, LOGO_H), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(grad)
+    for y in range(LOGO_H):
+        t = y / LOGO_H
+        r = int(255 - 70 * t)
+        g = int(215 - 100 * t)
+        b = int(80 - 45 * t)
+        gd.line([(0, y), (LOGO_W, y)], fill=(r, g, b, 255))
+    metal = Image.new("RGBA", (LOGO_W, LOGO_H), (0, 0, 0, 0))
+    metal.paste(grad, (0, 0), mask)
+    # 顶部高光条
+    hl = Image.new("RGBA", (LOGO_W, LOGO_H), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(hl)
+    for y in range(LOGO_H // 2):
+        a = int(90 * (1 - y / (LOGO_H // 2)))
+        hd.line([(0, y0 + y), (LOGO_W, y0 + y)], fill=(255, 255, 255, a))
+    metal = Image.alpha_composite(metal, hl)
+    # 辉光:金色模糊垫底
+    glow = Image.new("RGBA", (LOGO_W, LOGO_H), (0, 0, 0, 0))
+    glow.paste((255, 190, 60, 120), (0, 0), mask)
+    glow = glow.filter(ImageFilter.GaussianBlur(8))
+    return Image.alpha_composite(glow, _pixelate(metal, factor))
+
+
+def make_logo():
+    """Tank Wars Logo:像素坦克 + 金属字 + 履带装饰条。"""
+    img = Image.new("RGBA", (LOGO_W, LOGO_H), (0, 0, 0, 0))
+    # 1) 金属文字
+    txt = _metal_text("TANK WARS", size=92, factor=6)
+    img = Image.alpha_composite(img, txt)
+    # 2) 履带装饰条(文字下方):深色底 + 金色像素齿
+    d = ImageDraw.Draw(img)
+    bar_y = LOGO_H - 26
+    for x in range(0, LOGO_W, 4):
+        d.rectangle([x, bar_y, x + 1, bar_y + 5], fill=(200, 170, 80, 220))
+        d.rectangle([x + 2, bar_y + 7, x + 3, bar_y + 12], fill=(200, 170, 80, 220))
+    d.rectangle([0, bar_y - 2, LOGO_W, bar_y - 1], fill=(90, 70, 40, 255))
+    d.rectangle([0, bar_y + 14, LOGO_W, bar_y + 15], fill=(90, 70, 40, 255))
+    # 3) 左上角像素坦克徽标(金色坦克放大 3 倍)
+    tank = make_tank("gold", 2, 0)          # 向下朝向的坦克,贴文字左侧
+    tank_big = tank.resize((48, 48), Image.NEAREST)
+    img.alpha_composite(tank_big.convert("RGBA"), (14, 10))
+    # 4) 徽标描边:整体压暗边缘强化对比
+    d.rectangle([10, 6, 66, 60], outline=(255, 210, 120, 180), width=2)
     return img
 
 

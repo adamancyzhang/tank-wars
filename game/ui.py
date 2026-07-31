@@ -20,21 +20,28 @@ def _text(screen, text, size, color, x, y, center=False):
 
 
 def draw_title(screen, game):
-    """标题画面:logo + 模式选择 + 最高分。"""
+    """标题画面:Logo + 模式选择 + 最高分。"""
     screen.fill(s.COL_BG)
-    _text(screen, "TANK WARS", 56, s.COL_ACCENT, s.WINDOW_W // 2, 90, center=True)
+    # Logo(程序化生成,512x160 居中偏上)
+    logo = game.assets.tiles.get("logo")
+    if logo is not None:
+        rect = logo.get_rect(center=(s.WINDOW_W // 2, 100))
+        screen.blit(logo, rect)
+    else:
+        _text(screen, "TANK WARS", 56, s.COL_ACCENT, s.WINDOW_W // 2, 90,
+              center=True)
     _text(screen, "classic battle city remake", 20, s.COL_TEXT,
-          s.WINDOW_W // 2, 130, center=True)
+          s.WINDOW_W // 2, 170, center=True)
     # 模式菜单(闪烁提示)
     if (game.frame // 30) % 2 == 0:
         _text(screen, "PRESS 1 (1P) / 2 (2P)  +  ENTER", 24, s.COL_TEXT,
-              s.WINDOW_W // 2, 210, center=True)
+              s.WINDOW_W // 2, 230, center=True)
     mode_txt = "MODE: 1 PLAYER" if game.mode == 1 else "MODE: 2 PLAYERS"
-    _text(screen, mode_txt, 24, (200, 200, 220), s.WINDOW_W // 2, 250, center=True)
+    _text(screen, mode_txt, 24, (200, 200, 220), s.WINDOW_W // 2, 268, center=True)
     _text(screen, f"HI-SCORE  {game.highscore}", 26, s.COL_TEXT,
-          s.WINDOW_W // 2, 300, center=True)
+          s.WINDOW_W // 2, 312, center=True)
     _text(screen, "P  pause   Q  quit to title", 18, (140, 140, 160),
-          s.WINDOW_W // 2, 350, center=True)
+          s.WINDOW_W // 2, 352, center=True)
 
 
 def draw_intro(screen, game):
