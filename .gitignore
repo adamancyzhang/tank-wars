@@ -216,3 +216,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# 运行时生成
+highscore.txt
+
+# 截图/走查产物
+screenshots/
+
+# 计划工作文档
+.aino/
